@@ -1,4 +1,5 @@
 import type { Medication } from './types'
+import { DEFAULT_REFILL_DAYS, addDays, supplyFor, toDateStr } from './schedule'
 
 const DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 const compact = (d: string) => d.replace(/-/g, '')
@@ -36,6 +37,27 @@ export function buildIcs(meds: Medication[], now = new Date()): string {
         'END:VEVENT',
       )
     }
+  }
+  // One-off refill reminder per tracked med, N days before the estimated run-out.
+  const today = toDateStr(now)
+  for (const med of meds) {
+    const s = supplyFor(med, today, med.times.length)
+    if (!s) continue
+    const notBefore = addDays(today, 1)
+    let day = addDays(s.runOutDate, -(med.refillDays ?? DEFAULT_REFILL_DAYS))
+    if (day < notBefore) day = notBefore
+    const title = `Refill ${med.name}`
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${med.id}-refill@self_track`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${compact(day)}T090000`,
+      'DURATION:PT10M',
+      `SUMMARY:${esc(title)}`,
+      `DESCRIPTION:${esc(`About ${med.pillsLeft} pills left as of ${today}`)}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:PT0S', 'END:VALARM',
+      'END:VEVENT',
+    )
   }
   lines.push('END:VCALENDAR')
   return lines.join('\r\n') + '\r\n'

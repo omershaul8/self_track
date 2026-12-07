@@ -10,6 +10,12 @@ export interface Medication {
   /** "YYYY-MM-DD" */
   startDate: string
   endDate?: string
+  /** Pills on hand; undefined = not tracking supply */
+  pillsLeft?: number
+  /** Pills used per dose (default 1) */
+  pillsPerDose?: number
+  /** Warn when this many days of supply are left (default 7) */
+  refillDays?: number
 }
 
 export interface DoseLog {
