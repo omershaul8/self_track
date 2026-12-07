@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Data } from '../lib/useData'
 import type { Medication } from '../lib/types'
-import { formatTime, toDateStr } from '../lib/schedule'
+import { DEFAULT_REFILL_DAYS, formatTime, toDateStr } from '../lib/schedule'
 import { buildIcs } from '../lib/ics'
 import { download } from '../lib/download'
 
@@ -29,6 +29,7 @@ export function Meds({ data }: { data: Data }) {
             <div className="muted small">
               {m.times.map(formatTime).join(', ')} · {m.days.length === 7 ? 'daily' : m.days.map((d) => DAY[d]).join(' ')}
             </div>
+            {m.pillsLeft !== undefined && <div className="muted small">💊 {m.pillsLeft} left</div>}
           </li>
         ))}
       </ul>
@@ -84,6 +85,23 @@ function Editor({ med, onSave, onCancel, onDelete }: {
               onClick={() => set('days', m.days.includes(d) ? m.days.filter((x) => x !== d) : [...m.days, d].sort())}>{l}</button>
           ))}
         </div>
+      </fieldset>
+      <fieldset>
+        <legend>Supply (optional)</legend>
+        <label>Pills on hand
+          <input type="number" inputMode="numeric" min="0" value={m.pillsLeft ?? ''} placeholder="Leave empty to skip"
+            onChange={(e) => set('pillsLeft', e.target.value === '' ? undefined : Math.max(0, Math.floor(Number(e.target.value))))} />
+        </label>
+        {m.pillsLeft !== undefined && (<>
+          <label>Pills per dose
+            <input type="number" inputMode="numeric" min="1" value={m.pillsPerDose ?? 1}
+              onChange={(e) => set('pillsPerDose', Math.max(1, Math.floor(Number(e.target.value) || 1)))} />
+          </label>
+          <label>Warn me when this many days are left
+            <input type="number" inputMode="numeric" min="1" value={m.refillDays ?? DEFAULT_REFILL_DAYS}
+              onChange={(e) => set('refillDays', Math.max(1, Math.floor(Number(e.target.value) || 1)))} />
+          </label>
+        </>)}
       </fieldset>
       <label>Start<input type="date" value={m.startDate} onChange={(e) => set('startDate', e.target.value)} /></label>
       <label>End (optional)<input type="date" value={m.endDate ?? ''} onChange={(e) => set('endDate', e.target.value || undefined)} /></label>

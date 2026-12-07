@@ -52,3 +52,33 @@ export function formatTime(t: string): string {
   const [h, m] = t.split(':').map(Number)
   return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`
 }
+
+export const DEFAULT_REFILL_DAYS = 7
+
+export interface Supply {
+  /** First date the pills on hand no longer cover the scheduled doses */
+  runOutDate: string
+  /** Whole days from `today` until runOutDate (0 = can't cover today's remaining doses) */
+  daysLeft: number
+  low: boolean
+}
+
+/**
+ * Estimates when the pills on hand run out. `pendingToday` is how many of today's
+ * doses are still untaken; later days use the full schedule. Returns null if not
+ * tracking, or the course ends before the pills would.
+ */
+export function supplyFor(med: Medication, today: string, pendingToday: number): Supply | null {
+  if (med.pillsLeft === undefined) return null
+  const per = med.pillsPerDose ?? 1
+  let left = med.pillsLeft
+  for (let i = 0; i < 730; i++) {
+    const date = addDays(today, i)
+    if (med.endDate && date > med.endDate) return null
+    const doses = i === 0 ? (isActiveOn(med, date) ? pendingToday : 0) : isActiveOn(med, date) ? med.times.length : 0
+    const need = doses * per
+    if (need > left) return { runOutDate: date, daysLeft: i, low: i <= (med.refillDays ?? DEFAULT_REFILL_DAYS) }
+    left -= need
+  }
+  return null
+}

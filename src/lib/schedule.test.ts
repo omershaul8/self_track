@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dosesFor, isActiveOn, isOverdue } from './schedule'
+import { addDays, dosesFor, isActiveOn, isOverdue, supplyFor } from './schedule'
 import type { DoseLog, Medication } from './types'
 
 const med: Medication = {
@@ -29,5 +29,26 @@ describe('schedule', () => {
   })
   it('adds days across month boundary', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+  })
+
+  describe('supply', () => {
+    const daily: Medication = { ...med, days: [0, 1, 2, 3, 4, 5, 6], times: ['08:00'], endDate: undefined, pillsLeft: 10 }
+    it('is null when not tracking', () => {
+      expect(supplyFor({ ...daily, pillsLeft: undefined }, '2026-12-07', 1)).toBeNull()
+    })
+    it('runs out after pills are used up and flags low', () => {
+      const s = supplyFor(daily, '2026-12-07', 1)!
+      expect(s.runOutDate).toBe('2026-12-17') // 10 pills cover Dec 7..16
+      expect(s.daysLeft).toBe(10)
+      expect(s.low).toBe(false)
+      expect(supplyFor({ ...daily, pillsLeft: 5 }, '2026-12-07', 1)!.low).toBe(true)
+    })
+    it('honours pills per dose and today pending count', () => {
+      const s = supplyFor({ ...daily, pillsLeft: 4, pillsPerDose: 2 }, '2026-12-07', 0)!
+      expect(s.runOutDate).toBe('2026-12-10') // 2 pills/day: Dec 8, 9 covered
+    })
+    it('is null when the course ends first', () => {
+      expect(supplyFor({ ...daily, pillsLeft: 100, endDate: '2026-12-20' }, '2026-12-07', 1)).toBeNull()
+    })
   })
 })
