@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Data } from '../lib/useData'
 import { dosesFor, formatTime, isOverdue, supplyFor, toDateStr } from '../lib/schedule'
 import { useNow } from '../lib/useNow'
+import { notify } from '../lib/notify'
 
 export function Today({ data }: { data: Data }) {
   const now = useNow()
@@ -22,7 +23,7 @@ export function Today({ data }: { data: Data }) {
     for (const d of overdue) {
       if (notified.current.has(d.id)) continue
       notified.current.add(d.id)
-      new Notification(`💊 ${d.med.name}`, { body: `${d.med.dose} · due ${formatTime(d.time)}` })
+      void notify(`💊 ${d.med.name}`, `${d.med.dose} · due ${formatTime(d.time)}`)
     }
   }, [overdue])
 
@@ -32,7 +33,7 @@ export function Today({ data }: { data: Data }) {
       const key = `low|${med.id}|${date}`
       if (notified.current.has(key)) continue
       notified.current.add(key)
-      new Notification(`Running low: ${med.name}`, { body: `${med.pillsLeft} left · about ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}` })
+      void notify(`Running low: ${med.name}`, `${med.pillsLeft} left · about ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'}`)
     }
   }, [low, date])
 
