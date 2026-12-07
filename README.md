@@ -3,7 +3,7 @@
 A simple phone-first web app (installable PWA) for tracking medications and meals. No backend: all data stays on the device in IndexedDB.
 
 ## Features
-- Medications with times, weekdays, start/end dates
+- Medications with times, repeat on chosen weekdays or every N days, start/end dates
 - Today checklist: taken / skip / undo, overdue highlighting
 - Reminders: calendar (.ics) export for reliable alerts, plus in-app alerts while the app is open
 - Optional pill count per medication: decrements when a dose is taken, warns on Today when supply is low, and adds a refill event to the calendar export

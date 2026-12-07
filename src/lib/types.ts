@@ -7,6 +7,8 @@ export interface Medication {
   times: string[]
   /** 0 = Sunday … 6 = Saturday */
   days: number[]
+  /** If set (>= 2), repeat every N days counted from startDate and ignore `days` */
+  intervalDays?: number
   /** "YYYY-MM-DD" */
   startDate: string
   endDate?: string

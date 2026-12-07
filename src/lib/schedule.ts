@@ -19,9 +19,17 @@ export function addDays(s: string, n: number): string {
 
 export const doseId = (medId: string, date: string, time: string) => `${medId}|${date}|${time}`
 
+/** Whole days from a to b (DST-safe). */
+export function daysBetween(a: string, b: string): number {
+  const [ay, am, ad] = a.split('-').map(Number)
+  const [by, bm, bd] = b.split('-').map(Number)
+  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86_400_000)
+}
+
 export function isActiveOn(med: Medication, date: string): boolean {
   if (date < med.startDate) return false
   if (med.endDate && date > med.endDate) return false
+  if (med.intervalDays && med.intervalDays > 1) return daysBetween(med.startDate, date) % med.intervalDays === 0
   return med.days.includes(parseDate(date).getDay())
 }
 

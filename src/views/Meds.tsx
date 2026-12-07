@@ -27,7 +27,7 @@ export function Meds({ data }: { data: Data }) {
           <li key={m.id} className="card" onClick={() => setEditing(m)}>
             <strong>{m.name}</strong> <span className="muted">{m.dose}</span>
             <div className="muted small">
-              {m.times.map(formatTime).join(', ')} · {m.days.length === 7 ? 'daily' : m.days.map((d) => DAY[d]).join(' ')}
+              {m.times.map(formatTime).join(', ')} · {m.intervalDays && m.intervalDays > 1 ? `every ${m.intervalDays} days` : m.days.length === 7 ? 'daily' : m.days.map((d) => DAY[d]).join(' ')}
             </div>
             {m.pillsLeft !== undefined && <div className="muted small">💊 {m.pillsLeft} left</div>}
           </li>
@@ -59,7 +59,8 @@ function Editor({ med, onSave, onCancel, onDelete }: {
 }) {
   const [m, setM] = useState(med)
   const set = <K extends keyof Medication>(k: K, v: Medication[K]) => setM({ ...m, [k]: v })
-  const valid = m.name.trim() && m.times.length > 0 && m.times.every(Boolean) && m.days.length > 0 &&
+  const interval = m.intervalDays !== undefined
+  const valid = m.name.trim() && m.times.length > 0 && m.times.every(Boolean) && (interval ? m.intervalDays! >= 2 : m.days.length > 0) &&
     (!m.endDate || m.endDate >= m.startDate)
   return (
     <section>
@@ -78,13 +79,25 @@ function Editor({ med, onSave, onCancel, onDelete }: {
         <button onClick={() => set('times', [...m.times, '12:00'])}>+ Add time</button>
       </fieldset>
       <fieldset>
-        <legend>Days</legend>
+        <legend>Repeat</legend>
         <div className="days">
-          {DAY.map((l, d) => (
-            <button key={d} className={m.days.includes(d) ? 'primary' : ''}
-              onClick={() => set('days', m.days.includes(d) ? m.days.filter((x) => x !== d) : [...m.days, d].sort())}>{l}</button>
-          ))}
+          <button className={!interval ? 'primary' : ''} onClick={() => set('intervalDays', undefined)}>On weekdays</button>
+          <button className={interval ? 'primary' : ''} onClick={() => set('intervalDays', m.intervalDays ?? 2)}>Every X days</button>
         </div>
+        {interval ? (
+          <label>Every how many days?
+            <input type="number" inputMode="numeric" min="2" value={m.intervalDays}
+              onChange={(e) => set('intervalDays', Math.max(2, Math.floor(Number(e.target.value) || 2)))} />
+            <span className="small">Counted from the start date below, so the first dose is on the start date.</span>
+          </label>
+        ) : (
+          <div className="days">
+            {DAY.map((l, d) => (
+              <button key={d} className={m.days.includes(d) ? 'primary' : ''}
+                onClick={() => set('days', m.days.includes(d) ? m.days.filter((x) => x !== d) : [...m.days, d].sort())}>{l}</button>
+            ))}
+          </div>
+        )}
       </fieldset>
       <fieldset>
         <legend>Supply (optional)</legend>
