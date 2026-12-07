@@ -5,8 +5,11 @@ const DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 const compact = (d: string) => d.replace(/-/g, '')
 const esc = (s: string) => s.replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n')
 
-/** First date on/after startDate that falls on one of the med's weekdays. */
+const isInterval = (med: Medication) => !!med.intervalDays && med.intervalDays > 1
+
+/** First date on/after startDate that the med is taken (startDate itself in interval mode). */
 function firstOccurrence(med: Medication): string {
+  if (isInterval(med)) return compact(med.startDate)
   const [y, m, d] = med.startDate.split('-').map(Number)
   const dt = new Date(y, m - 1, d)
   for (let i = 0; i < 7 && !med.days.includes(dt.getDay()); i++) dt.setDate(dt.getDate() + 1)
@@ -18,10 +21,12 @@ export function buildIcs(meds: Medication[], now = new Date()): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//self_track//EN', 'CALSCALE:GREGORIAN']
   for (const med of meds) {
-    if (!med.days.length) continue
+    if (!isInterval(med) && !med.days.length) continue
     for (const time of med.times) {
       const hhmm = time.replace(':', '') + '00'
-      const rrule = [`FREQ=WEEKLY`, `BYDAY=${med.days.map((d) => DAYS[d]).join(',')}`]
+      const rrule = isInterval(med)
+        ? ['FREQ=DAILY', `INTERVAL=${med.intervalDays}`]
+        : ['FREQ=WEEKLY', `BYDAY=${med.days.map((d) => DAYS[d]).join(',')}`]
       if (med.endDate) rrule.push(`UNTIL=${compact(med.endDate)}T235959`)
       const title = `💊 ${med.name}${med.dose ? ' – ' + med.dose : ''}`
       lines.push(

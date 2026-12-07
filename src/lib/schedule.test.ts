@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dosesFor, isActiveOn, isOverdue, supplyFor } from './schedule'
+import { addDays, daysBetween, dosesFor, isActiveOn, isOverdue, supplyFor } from './schedule'
 import type { DoseLog, Medication } from './types'
 
 const med: Medication = {
@@ -49,6 +49,28 @@ describe('schedule', () => {
     })
     it('is null when the course ends first', () => {
       expect(supplyFor({ ...daily, pillsLeft: 100, endDate: '2026-12-20' }, '2026-12-07', 1)).toBeNull()
+    })
+  })
+
+  describe('every N days', () => {
+    const every3: Medication = { ...med, days: [], intervalDays: 3, startDate: '2026-12-01', endDate: undefined }
+    it('is active on the start date and every N days after', () => {
+      const on = ['2026-12-01', '2026-12-04', '2026-12-07', '2027-01-03'].map((d) => isActiveOn(every3, d))
+      const off = ['2026-12-02', '2026-12-03', '2026-12-08', '2026-11-28'].map((d) => isActiveOn(every3, d))
+      expect(on).toEqual([true, true, true, true])
+      expect(off).toEqual([false, false, false, false])
+    })
+    it('ignores weekdays and respects end date', () => {
+      expect(isActiveOn({ ...every3, days: [2] }, '2026-12-04')).toBe(true)
+      expect(isActiveOn({ ...every3, endDate: '2026-12-05' }, '2026-12-07')).toBe(false)
+    })
+    it('counts days across DST changes', () => {
+      expect(daysBetween('2026-03-01', '2026-04-01')).toBe(31)
+      expect(daysBetween('2026-10-20', '2026-11-05')).toBe(16)
+    })
+    it('feeds the supply estimate', () => {
+      const s = supplyFor({ ...every3, times: ['08:00'], pillsLeft: 2 }, '2026-12-01', 1)!
+      expect(s.runOutDate).toBe('2026-12-07') // Dec 1 and Dec 4 covered, Dec 7 not
     })
   })
 })
